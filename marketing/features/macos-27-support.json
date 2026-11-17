@@ -6,8 +6,8 @@
     "vi": "Chạy được trên macOS 27"
   },
   "description": {
-    "en-US": "On macOS 27, VIce Bartender uses Accessibility to list menu bar items and place supported items into sections.",
-    "vi": "Trên macOS 27, VIce Bartender dùng Accessibility để liệt kê các mục menu và đưa những mục được hỗ trợ vào từng vùng."
+    "en-US": "Menu bar apps stopped working for many people on the newest macOS. VIce Bartender is kept up to date: on macOS 27 it uses Accessibility to list menu bar items and place supported items into sections.",
+    "vi": "Nhiều app quản lý thanh menu đã ngừng chạy trên macOS mới nhất. VIce Bartender vẫn được cập nhật: trên macOS 27, app dùng Accessibility để liệt kê các mục menu và đưa những mục được hỗ trợ vào từng vùng."
   },
   "tier": "unique",
   "rank": 30,
