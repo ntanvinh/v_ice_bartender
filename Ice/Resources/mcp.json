@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "vice-bartender",
+  "name": "VIce Bartender",
+  "mentionHandle": "vice-bartender",
+  "serverKey": "vice_bartender",
+  "version": "1.0.0",
+  "category": "productivity",
+  "description": "Native macOS menu bar manager for organizing, hiding, and styling status bar icons.",
+  "bundleId": "vn.io.lssoft.vicebartender",
+  "scope": "public",
+  "bridgeKind": "macos-native",
+  "transport": "stdio",
+  "command": "node",
+  "args": [
+    "${APP_RESOURCES}/mcp-server.mjs"
+  ],
+  "processNames": [
+    "VIce Bartender",
+    "Ice"
+  ],
+  "preferencesDomain": "vn.io.lssoft.vicebartender"
+}
