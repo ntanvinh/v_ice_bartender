@@ -627,6 +627,11 @@ final class ControlItem {
         searchItem.target = self
         menu.addItem(searchItem)
 
+        if #available(macOS 27.0, *) {
+            menu.addItem(.separator())
+            menu.addItem(createProfilesMenuItem(with: appState))
+        }
+
         menu.addItem(.separator())
 
         // Add items to toggle the hidden and always-hidden sections.
@@ -656,6 +661,22 @@ final class ControlItem {
             menu.addItem(item)
         }
 
+        let autoRehideItem = NSMenuItem(
+            title: String(localized: "Automatically Rehide"),
+            action: #selector(toggleAutoRehide),
+            keyEquivalent: ""
+        )
+        if
+            let hotkey = hotkey(withAction: .toggleAutoRehide),
+            let keyCombination = hotkey.keyCombination
+        {
+            autoRehideItem.keyEquivalent = keyCombination.key.keyEquivalent
+            autoRehideItem.keyEquivalentModifierMask = keyCombination.modifiers.nsEventFlags
+        }
+        autoRehideItem.state = appState.settings.general.autoRehide ? .on : .off
+        autoRehideItem.target = self
+        menu.addItem(autoRehideItem)
+
         menu.addItem(.separator())
 
         let checkForUpdatesItem = NSMenuItem(
@@ -677,6 +698,11 @@ final class ControlItem {
         menu.addItem(quitItem)
 
         return menu
+    }
+
+    /// Toggles the automatically rehide setting from the control item menu.
+    @objc private func toggleAutoRehide() {
+        appState?.settings.general.autoRehide.toggle()
     }
 
     /// Shows the control item's menu.
@@ -707,6 +733,83 @@ final class ControlItem {
             return
         }
         appState.updatesManager.checkForUpdates()
+    }
+
+    /// Creates the macOS 27 layout profiles submenu item.
+    @available(macOS 27.0, *)
+    private func createProfilesMenuItem(with appState: AppState) -> NSMenuItem {
+        let profilesItem = NSMenuItem(
+            title: String(localized: "Profiles"),
+            action: nil,
+            keyEquivalent: ""
+        )
+        let submenu = NSMenu(title: String(localized: "Profiles"))
+        let profileManager = appState.concealer27.layoutProfiles
+
+        if profileManager.profiles.isEmpty {
+            let emptyItem = NSMenuItem(
+                title: String(localized: "No Saved Profiles"),
+                action: nil,
+                keyEquivalent: ""
+            )
+            emptyItem.isEnabled = false
+            submenu.addItem(emptyItem)
+        } else {
+            for profile in profileManager.profiles {
+                let isActive = profile.id == profileManager.activeProfileID
+                let title = isActive && profileManager.hasActiveProfileChanges
+                    ? String(localized: "\(profile.name) (Modified)")
+                    : profile.name
+                let item = NSMenuItem(
+                    title: title,
+                    action: #selector(selectLayoutProfile),
+                    keyEquivalent: ""
+                )
+                item.target = self
+                item.representedObject = profile.id
+                item.state = isActive ? .on : .off
+                submenu.addItem(item)
+            }
+        }
+
+        submenu.addItem(.separator())
+
+        let manageItem = NSMenuItem(
+            title: String(localized: "Manage Profiles…"),
+            action: #selector(openLayoutProfilesSettings),
+            keyEquivalent: ""
+        )
+        manageItem.target = self
+        submenu.addItem(manageItem)
+
+        profilesItem.submenu = submenu
+        return profilesItem
+    }
+
+    /// Applies the layout profile associated with the given menu item.
+    @objc private func selectLayoutProfile(for menuItem: NSMenuItem) {
+        guard #available(macOS 27.0, *) else {
+            return
+        }
+        guard
+            let appState,
+            let profileID = menuItem.representedObject as? UUID
+        else {
+            return
+        }
+        appState.concealer27.layoutProfiles.applyProfile(id: profileID)
+    }
+
+    /// Opens the Menu Bar Layout settings pane to manage profiles.
+    @objc private func openLayoutProfilesSettings() {
+        guard let appState else {
+            return
+        }
+        appState.navigationState.settingsNavigationIdentifier = .menuBarLayout
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            appState.activate(withPolicy: .regular)
+            appState.openWindow(.settings)
+        }
     }
 }
 

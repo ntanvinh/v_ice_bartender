@@ -117,6 +117,7 @@ final class MenuBarManager: ObservableObject {
                 if
                     let self,
                     let appState,
+                    appState.settings.general.autoRehide,
                     case .focusedApp = appState.settings.general.rehideStrategy,
                     let hiddenSection = section(withName: .hidden),
                     let screen = appState.hidEventManager.bestScreen(appState: appState),
@@ -124,7 +125,31 @@ final class MenuBarManager: ObservableObject {
                 {
                     Task {
                         try await Task.sleep(for: .seconds(0.1))
+                        guard appState.settings.general.autoRehide else {
+                            return
+                        }
                         hiddenSection.hide()
+                    }
+                }
+            }
+            .store(in: &c)
+
+        // Update section rehide timers whenever `autoRehide` changes.
+        appState?.settings.general.$autoRehide
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] enabled in
+                guard let self else {
+                    return
+                }
+                if enabled {
+                    for section in sections where !section.isHidden {
+                        section.startRehideChecks()
+                    }
+                } else {
+                    for section in sections {
+                        section.stopRehideChecks()
                     }
                 }
             }

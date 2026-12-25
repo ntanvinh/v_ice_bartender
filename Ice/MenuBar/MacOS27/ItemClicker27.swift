@@ -5,7 +5,9 @@
 
 import AppKit
 import ApplicationServices
+import Combine
 import OSLog
+import SwiftUI
 
 /// Opens a hidden item's menu from the Ice Bar on macOS 27.
 ///
@@ -29,10 +31,31 @@ enum ItemClicker27 {
     /// there, and a click that opens nothing is worse than one that takes a moment.
     private static let publishTimeout = Duration.seconds(3)
 
-    static func click(item: MenuBarItem, mouseButton: CGMouseButton, iceBarDisplayID: CGDirectDisplayID?, appState: AppState) async {
+    /// The outcome of trying to click a menu bar item on macOS 27.
+    enum ClickResult: Equatable {
+        case opened
+        case pressed
+        case unreachable(bundleID: String, appName: String)
+        case noApplication
+    }
+
+    @discardableResult
+    static func click(item: MenuBarItem, mouseButton: CGMouseButton, iceBarDisplayID: CGDirectDisplayID?, appState: AppState) async -> ClickResult {
         guard let bundleID = item.sourceApplication?.bundleIdentifier else {
+            if item.isOnScreen, item.bounds.width >= 4 {
+                if
+                    ItemClick27.needsMenuBarActivation(activeDisplayID: Bridging.getActiveMenuBarDisplayID(), iceBarDisplayID: iceBarDisplayID),
+                    let iceBarDisplayID,
+                    let point = appState.hidEventManager.lastEmptyMenuBarPoint(for: iceBarDisplayID)
+                {
+                    postMenuBarActivationClick(at: point)
+                    try? await Task.sleep(for: .milliseconds(300))
+                }
+                postClick(at: CGPoint(x: item.bounds.midX, y: item.bounds.midY), mouseButton: mouseButton)
+                return .opened
+            }
             logger.error("No application for \(item.logString, privacy: .public)")
-            return
+            return .noApplication
         }
 
         if
@@ -54,8 +77,10 @@ enum ItemClicker27 {
 
         let ownerPID = item.ownerPID
         let baseline = Set(windowOwners().map { $0.number })
+        let clickResult: ClickResult
         if let drawn {
             postClick(at: CGPoint(x: drawn.bounds.midX, y: drawn.bounds.midY), mouseButton: mouseButton)
+            clickResult = .opened
         } else if let element = await MenuBarItemProvider27.element(forWindowID: item.windowID, waitingUpTo: Self.publishTimeout) {
             // Hardly any item answers AXShowMenu: of the thirteen on this Mac only DockDoor's
             // did, and the other twelve offer AXPress alone (measured 2026-11-04). A right click
@@ -77,6 +102,7 @@ enum ItemClicker27 {
                 returned \(result.rawValue, privacy: .public) after \(ContinuousClock.now - started, privacy: .public)
                 """
             )
+            clickResult = .pressed
         } else {
             logger.error(
                 """
@@ -85,7 +111,8 @@ enum ItemClicker27 {
                 """
             )
             concealer.endTemporaryShow(bundleID: bundleID)
-            return
+            let appName = item.sourceApplication?.localizedName ?? item.displayName
+            return .unreachable(bundleID: bundleID, appName: appName)
         }
 
         // A click returns at once, and a press blocks only while a menu is open. Keep the
@@ -100,6 +127,7 @@ enum ItemClicker27 {
         if expandedOverflow {
             await collapseSystemOverflow()
         }
+        return clickResult
     }
 
     /// How long Ice waits for a folded item to be drawn once the overflow is expanded.
@@ -228,6 +256,229 @@ enum ItemClicker27 {
         }
         if let original {
             _ = CGWarpMouseCursorPosition(original)
+        }
+    }
+}
+
+// MARK: - UnreachableItemPanel27
+
+/// A small non-activating panel shown near the Ice Bar when a hidden item on macOS 27
+/// cannot be opened, offering safe manual recovery actions.
+@available(macOS 27.0, *)
+@MainActor
+final class UnreachableItemPanel27: NSPanel {
+    static let shared = UnreachableItemPanel27()
+
+    private var cancellables = Set<AnyCancellable>()
+
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { false }
+
+    private init() {
+        super.init(
+            contentRect: .zero,
+            styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView],
+            backing: .buffered,
+            defer: false
+        )
+        self.isFloatingPanel = true
+        self.level = .mainMenu + 1
+        self.backgroundColor = .clear
+        self.isOpaque = false
+        self.hasShadow = true
+        self.animationBehavior = .utilityWindow
+        self.collectionBehavior = [.fullScreenAuxiliary, .ignoresCycle, .moveToActiveSpace]
+
+        Publishers.Merge(
+            NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.activeSpaceDidChangeNotification),
+            NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+        )
+        .sink { [weak self] _ in
+            self?.dismiss()
+        }
+        .store(in: &cancellables)
+    }
+
+    func show(
+        bundleID: String,
+        appName: String,
+        near displayID: CGDirectDisplayID?,
+        appState: AppState
+    ) {
+        let screen = NSScreen.screens.first(where: { $0.displayID == displayID })
+            ?? NSScreen.screenWithMouse
+            ?? NSScreen.main
+
+        let content = UnreachableItemRecoveryView(
+            bundleID: bundleID,
+            appName: appName,
+            concealer: appState.concealer27,
+            dismiss: { [weak self] in self?.dismiss() }
+        )
+
+        let hostingView = UnreachableItemHostingView(rootView: content)
+        hostingView.setFrameSize(hostingView.fittingSize)
+        contentView = hostingView
+        setContentSize(hostingView.fittingSize)
+
+        if let screen {
+            let menuBarHeight = screen.getMenuBarHeight() ?? 24
+            let margin: CGFloat = 12
+            let iceBarFrame = appState.menuBarManager.iceBarPanel.frame
+            let targetX: CGFloat
+            if iceBarFrame.width > 0, screen.frame.contains(CGPoint(x: iceBarFrame.midX, y: screen.frame.midY)) {
+                targetX = min(
+                    max(iceBarFrame.midX - frame.width / 2, screen.frame.minX + margin),
+                    screen.frame.maxX - frame.width - margin
+                )
+            } else {
+                targetX = screen.frame.maxX - frame.width - margin
+            }
+            let targetY = screen.frame.maxY - menuBarHeight - frame.height - 8
+            setFrameOrigin(CGPoint(x: targetX, y: targetY))
+        }
+
+        orderFrontRegardless()
+
+        NSAccessibility.post(
+            element: NSApp as Any,
+            notification: .announcementRequested,
+            userInfo: [
+                .announcement: String(localized: "Couldn't open \(appName)."),
+                .priority: NSAccessibilityPriorityLevel.high.rawValue,
+            ]
+        )
+    }
+
+    func dismiss() {
+        orderOut(nil)
+        contentView = nil
+    }
+}
+
+@available(macOS 27.0, *)
+private final class UnreachableItemHostingView<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
+    }
+}
+
+@available(macOS 27.0, *)
+private struct UnreachableItemRecoveryView: View {
+    let bundleID: String
+    let appName: String
+    @ObservedObject var concealer: Concealer27
+    let dismiss: () -> Void
+
+    private var relaunchStatus: Concealer27.RecoveryStatus {
+        concealer.relaunchStatuses[bundleID] ?? .idle
+    }
+
+    private var restartStatus: Concealer27.RecoveryStatus {
+        concealer.menuBarRestartStatus
+    }
+
+    private var isBusy: Bool {
+        relaunchStatus == .running || restartStatus == .running
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .top, spacing: 8) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .foregroundStyle(.yellow)
+                    .font(.headline)
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Couldn't open \(appName)")
+                        .font(.headline)
+                    Text("macOS is not drawing this item right now. Relaunching quits \(appName) first; it will ask about any unsaved work.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                Spacer(minLength: 4)
+
+                Button {
+                    dismiss()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.semibold))
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Close")
+            }
+
+            HStack(spacing: 8) {
+                Button {
+                    Task {
+                        let result = await concealer.relaunch(bundleID: bundleID)
+                        if result == .succeeded {
+                            try? await Task.sleep(for: .seconds(1))
+                            dismiss()
+                        }
+                    }
+                } label: {
+                    if relaunchStatus == .running {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Text("Relaunch \(appName)")
+                    }
+                }
+                .disabled(isBusy)
+
+                Button {
+                    Task {
+                        let result = await concealer.restartMenuBarAgent()
+                        if result == .succeeded {
+                            try? await Task.sleep(for: .seconds(1))
+                            dismiss()
+                        }
+                    }
+                } label: {
+                    if restartStatus == .running {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Text("Restart the menu bar")
+                    }
+                }
+                .disabled(isBusy)
+            }
+
+            statusView
+        }
+        .padding(14)
+        .frame(width: 340)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(.quaternary)
+        }
+    }
+
+    @ViewBuilder
+    private var statusView: some View {
+        if case .failed(let message) = relaunchStatus {
+            Label(message, systemImage: "exclamationmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(.red)
+        } else if case .failed(let message) = restartStatus {
+            Label(message, systemImage: "exclamationmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(.red)
+        } else if relaunchStatus == .succeeded {
+            Label("Relaunched \(appName).", systemImage: "checkmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(.green)
+        } else if restartStatus == .succeeded {
+            Label("Menu bar restarted.", systemImage: "checkmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(.green)
         }
     }
 }

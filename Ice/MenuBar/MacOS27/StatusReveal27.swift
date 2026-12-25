@@ -45,6 +45,11 @@ final class StatusReveal27 {
         !disabledBundleIDs.contains(bundleID)
     }
 
+    /// Bundle identifiers currently opted out of status-change reveal.
+    var currentDisabledBundleIDs: Set<String> {
+        disabledBundleIDs
+    }
+
     func setEnabled(_ enabled: Bool, bundleID: String) {
         var disabled = disabledBundleIDs
         if enabled {
@@ -53,6 +58,17 @@ final class StatusReveal27 {
             disabled.insert(bundleID)
         }
         Defaults.set(disabled.sorted(), forKey: .macOS27StatusRevealOff)
+        NotificationCenter.default.post(name: Self.settingDidChange, object: nil)
+    }
+
+    /// Replaces the opted-out bundle identifiers in one write, used when applying a layout profile.
+    func setDisabledBundleIDs(_ bundleIDs: [String]) {
+        let sorted = Array(Set(bundleIDs)).sorted()
+        let current = (Defaults.stringArray(forKey: .macOS27StatusRevealOff) ?? []).sorted()
+        guard sorted != current else {
+            return
+        }
+        Defaults.set(sorted, forKey: .macOS27StatusRevealOff)
         NotificationCenter.default.post(name: Self.settingDidChange, object: nil)
     }
 

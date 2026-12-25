@@ -107,4 +107,54 @@ enum SectionLayout27 {
     static func bundles(in sections: Set<MacOS27Section>, layout: [String: MacOS27Section]) -> Set<String> {
         Set(layout.compactMap { sections.contains($0.value) ? $0.key : nil })
     }
+
+    /// Captures a profile's section map from the current sparse saved layout and the
+    /// applications currently present on the menu bar.
+    ///
+    /// Preserves bundle identifiers from `current` (even when not running or not installed)
+    /// and keeps bundle identifiers from `existing` recorded as `.visible` when absent from
+    /// `current`, so switching profiles restores offline applications cleanly.
+    static func snapshot(
+        current: [String: MacOS27Section],
+        present: Set<String>,
+        preserving existing: [String: Int] = [:]
+    ) -> [String: Int] {
+        var result = [String: Int]()
+        for (bundleID, rawSection) in existing where MacOS27Section(rawValue: rawSection) != nil {
+            result[bundleID] = (current[bundleID] ?? .visible).rawValue
+        }
+        for bundleID in present {
+            result[bundleID] = (current[bundleID] ?? .visible).rawValue
+        }
+        for (bundleID, section) in current {
+            result[bundleID] = section.rawValue
+        }
+        return result
+    }
+
+    /// Applies a profile's section assignments on top of the current saved layout.
+    ///
+    /// Applications listed in `profileSections` take their saved section (including ones not
+    /// currently running or installed; `.visible` entries are omitted from the sparse result).
+    /// Applications absent from `profileSections` keep their current section in `current`.
+    ///
+    /// - Returns: The merged sparse layout and the sorted bundle identifiers from `present`
+    ///   that were not listed in `profileSections`.
+    static func applying(
+        profileSections: [String: Int],
+        to current: [String: MacOS27Section],
+        present: Set<String>
+    ) -> (layout: [String: MacOS27Section], unlisted: [String]) {
+        var merged = current
+        var listed = Set<String>()
+        for (bundleID, rawSection) in profileSections {
+            guard let section = MacOS27Section(rawValue: rawSection) else {
+                continue
+            }
+            listed.insert(bundleID)
+            merged[bundleID] = section == .visible ? nil : section
+        }
+        let unlisted = present.subtracting(listed).sorted()
+        return (merged, unlisted)
+    }
 }

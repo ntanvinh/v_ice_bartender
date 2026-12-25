@@ -41,7 +41,7 @@ Download `VIceBartender.dmg` from the [latest release](https://github.com/ntanvi
 - [x] Display hidden menu bar items in a separate bar (e.g. for MacBooks with the notch)
 - [x] Search menu bar items
 - [x] Menu bar item spacing (BETA)
-- [ ] Profiles for menu bar layout
+- [x] Profiles for menu bar layout (macOS 27)
 - [ ] Individual spacer items
 - [ ] Menu bar item groups
 - [ ] Show menu bar items when trigger conditions are met
@@ -61,9 +61,9 @@ Download `VIceBartender.dmg` from the [latest release](https://github.com/ntanvi
 - [x] Toggle individual menu bar sections
 - [x] Show the search panel
 - [x] Enable/disable the Ice Bar
-- [x] Show/hide section divider icons
+- [ ] Show/hide section divider icons
 - [x] Toggle application menus
-- [ ] Enable/disable auto rehide
+- [x] Enable/disable auto rehide
 - [ ] Temporarily show individual menu bar items
 
 ### Other

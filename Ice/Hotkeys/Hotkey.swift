@@ -12,12 +12,22 @@ import OSLog
 /// trigger actions on system-wide key-up or key-down events.
 @MainActor
 final class Hotkey: ObservableObject {
+    /// The registration state of a hotkey.
+    enum RegistrationState: Equatable {
+        case unset
+        case active
+        case failed(String)
+    }
+
     /// The hotkey's key combination.
     @Published var keyCombination: KeyCombination? {
         didSet {
             enable()
         }
     }
+
+    /// The current registration state of the hotkey.
+    @Published private(set) var registrationState: RegistrationState = .unset
 
     /// The shared app state.
     private weak var appState: AppState?
@@ -34,6 +44,19 @@ final class Hotkey: ObservableObject {
         if captureShowsEnabled { return true }
         #endif
         return listener != nil
+    }
+
+    /// Whether the hotkey's action is currently disabled by a setting (e.g. Always-Hidden section turned off).
+    private var isDisabledBySectionSetting: Bool {
+        guard let appState else {
+            return false
+        }
+        switch action {
+        case .toggleAlwaysHiddenSection:
+            return appState.menuBarManager.section(withName: .alwaysHidden)?.isEnabled == false
+        default:
+            return false
+        }
     }
 
     #if DEBUG
@@ -56,13 +79,39 @@ final class Hotkey: ObservableObject {
     /// Enables the hotkey.
     func enable() {
         disable()
-        listener = Listener(hotkey: self, eventKind: .keyDown)
+        guard keyCombination != nil else {
+            registrationState = .unset
+            return
+        }
+        guard let appState else {
+            #if DEBUG
+            registrationState = captureShowsEnabled ? .active : .unset
+            #else
+            registrationState = .unset
+            #endif
+            return
+        }
+        if isDisabledBySectionSetting {
+            registrationState = .unset
+            return
+        }
+        switch Listener.create(hotkey: self, eventKind: .keyDown, appState: appState) {
+        case .success(let newListener):
+            listener = newListener
+            registrationState = .active
+        case .failure(let error):
+            listener = nil
+            registrationState = .failed(error.localizedReason)
+        }
     }
 
     /// Disables the hotkey.
     func disable() {
         listener?.invalidate()
         listener = nil
+        if keyCombination == nil {
+            registrationState = .unset
+        }
     }
 }
 
@@ -74,26 +123,27 @@ extension Hotkey {
         private weak var registry: HotkeyRegistry?
         private var id: UInt32?
 
+        private init(registry: HotkeyRegistry, id: UInt32) {
+            self.registry = registry
+            self.id = id
+        }
+
         @MainActor
-        init?(hotkey: Hotkey, eventKind: HotkeyRegistry.EventKind) {
-            guard
-                let appState = hotkey.appState,
-                hotkey.keyCombination != nil
-            else {
-                return nil
-            }
+        static func create(
+            hotkey: Hotkey,
+            eventKind: HotkeyRegistry.EventKind,
+            appState: AppState
+        ) -> Result<Listener, HotkeyRegistry.RegistrationError> {
             let registry = appState.settings.hotkeys.registry
-            let id = registry.register(hotkey: hotkey, eventKind: eventKind) { [weak hotkey, weak appState] in
+            let result = registry.register(hotkey: hotkey, eventKind: eventKind) { [weak hotkey, weak appState] in
                 guard let hotkey, let appState else {
                     return
                 }
                 hotkey.action.perform(appState: appState)
             }
-            guard let id else {
-                return nil
+            return result.map { id in
+                Listener(registry: registry, id: id)
             }
-            self.registry = registry
-            self.id = id
         }
 
         deinit {

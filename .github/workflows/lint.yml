@@ -1,19 +1,10 @@
 name: Lint Swift Files
+# Started only by hand (Run workflow): it runs on GitHub-hosted runners, so a push or a pull request never starts it.
 on:
-  push:
-    branches: [ "main" ]
-    paths:
-      - ".github/workflows/lint.yml"
-      - ".swiftlint.yml"
-      - "**/*.swift"
-  pull_request:
-    paths:
-      - ".github/workflows/lint.yml"
-      - ".swiftlint.yml"
-      - "**/*.swift"
+  workflow_dispatch:
+
 jobs:
   swiftlint:
-    if: '!github.event.pull_request.merged'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v3

@@ -89,14 +89,11 @@ final class LayoutBarItemView: NSView {
         unregisterDraggedTypes()
 
         self.toolTip = Self.toolTip(for: item)
-        if #available(macOS 27.0, *) {
-            // Lets Scripts/macos27/verify-layout.sh find the item.
-            setAccessibilityElement(true)
-            setAccessibilityRole(.image)
-            setAccessibilityLabel(item.displayName)
-        }
+        setAccessibilityElement(true)
+        setAccessibilityRole(.image)
         // Ice's own icon is shown, not arranged: the section it is in is Ice's to decide.
         self.isEnabled = item.isMovable && !isOwnIcon
+        updateAccessibilityLabel()
 
         configureCancellables()
     }
@@ -179,7 +176,56 @@ final class LayoutBarItemView: NSView {
 
     override func viewDidMoveToSuperview() {
         super.viewDidMoveToSuperview()
+        updateAccessibilityLabel()
         needsDisplay = true
+    }
+
+    private var currentSection: MenuBarSection.Name? {
+        if let container = superview as? LayoutBarContainer {
+            return container.section
+        }
+        return appState?.itemManager.itemCache.address(for: item.tag)?.section
+    }
+
+    private func updateAccessibilityLabel() {
+        if let section = currentSection {
+            let sectionName = String(localized: section.localizedTitle)
+            setAccessibilityLabel("\(item.displayName), \(sectionName)")
+        } else {
+            setAccessibilityLabel(item.displayName)
+        }
+    }
+
+    override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+        guard !isOwnIcon, let appState else {
+            return nil
+        }
+        if !isEnabled {
+            if #available(macOS 27.0, *) {
+                return [
+                    NSAccessibilityCustomAction(name: String(localized: "Open Menu Bar Settings")) {
+                        MenuBarSettingsLink27.open()
+                        return true
+                    },
+                ]
+            }
+            return nil
+        }
+        let current = currentSection
+        let actions = MenuBarSection.Name.allCases.compactMap { sectionName -> NSAccessibilityCustomAction? in
+            guard
+                sectionName != current,
+                appState.menuBarManager.section(withName: sectionName)?.isEnabled == true
+            else {
+                return nil
+            }
+            let title = String(localized: "Move to \(String(localized: sectionName.localizedTitle))")
+            return NSAccessibilityCustomAction(name: title) { [weak self] in
+                self?.performMove(to: sectionName)
+                return true
+            }
+        }
+        return actions.isEmpty ? nil : actions
     }
 
     /// Provides an alert to display when the item view is disabled.
@@ -335,39 +381,126 @@ final class LayoutBarItemView: NSView {
         }
     }
 
-    // MARK: Status reveal
+    // MARK: Context Menu & Status Reveal
 
     override func menu(for event: NSEvent) -> NSMenu? {
-        guard
-            #available(macOS 27.0, *),
-            let appState,
-            isEnabled,
-            !isOwnIcon,
-            let bundleID = item.sourceApplication?.bundleIdentifier
-        else {
-            return nil
-        }
-        let reveal = appState.concealer27.statusReveal
-        let section = appState.itemManager.itemCache.address(for: item.tag)?.section
-        let seconds = Int(StatusChange27.revealDuration)
-
-        // An item that cannot be watched has nothing to offer, so it gets no menu at all rather
-        // than a disabled entry with a long reason.
-        guard section != .alwaysHidden, reveal.canDetect(bundleID: bundleID) else {
+        guard let appState, !isOwnIcon else {
             return nil
         }
 
         let menu = NSMenu()
-        let toggle = NSMenuItem(
-            title: String(localized: "Show for \(seconds) seconds when its status changes"),
-            action: #selector(toggleStatusReveal(_:)),
-            keyEquivalent: ""
-        )
-        toggle.target = self
-        toggle.representedObject = bundleID
-        toggle.state = reveal.isEnabled(bundleID: bundleID) ? .on : .off
-        menu.addItem(toggle)
+        menu.autoenablesItems = false
+
+        let header = NSMenuItem.sectionHeader(title: item.displayName)
+        menu.addItem(header)
+
+        if !isEnabled {
+            if #available(macOS 27.0, *) {
+                let openSettings = NSMenuItem(
+                    title: String(localized: "Open Menu Bar Settings"),
+                    action: #selector(openMenuBarSettings(_:)),
+                    keyEquivalent: ""
+                )
+                openSettings.target = self
+                menu.addItem(openSettings)
+                return menu
+            }
+            return nil
+        }
+
+        let current = currentSection
+        if #available(macOS 27.0, *), let bundleID = item.sourceApplication?.bundleIdentifier {
+            let sameAppCount = appState.itemManager.itemCache.managedItems.filter {
+                $0.sourceApplication?.bundleIdentifier == bundleID
+            }.count
+            if sameAppCount > 1 {
+                let appName = item.sourceApplication?.localizedName ?? item.displayName
+                let note = NSMenuItem(
+                    title: String(localized: "Moves all \(sameAppCount) items of \(appName)"),
+                    action: nil,
+                    keyEquivalent: ""
+                )
+                note.isEnabled = false
+                menu.addItem(note)
+            }
+        }
+
+        for sectionName in MenuBarSection.Name.allCases {
+            guard appState.menuBarManager.section(withName: sectionName)?.isEnabled == true else {
+                continue
+            }
+            let moveItem = NSMenuItem(
+                title: String(localized: "Move to \(String(localized: sectionName.localizedTitle))"),
+                action: #selector(moveToSection(_:)),
+                keyEquivalent: ""
+            )
+            moveItem.target = self
+            moveItem.representedObject = sectionName
+            if sectionName == current {
+                moveItem.state = .on
+                moveItem.isEnabled = false
+            }
+            menu.addItem(moveItem)
+        }
+
+        if
+            #available(macOS 27.0, *),
+            current != .alwaysHidden,
+            let bundleID = item.sourceApplication?.bundleIdentifier
+        {
+            let reveal = appState.concealer27.statusReveal
+            if reveal.canDetect(bundleID: bundleID) {
+                let seconds = Int(StatusChange27.revealDuration)
+                menu.addItem(.separator())
+                let toggle = NSMenuItem(
+                    title: String(localized: "Show for \(seconds) seconds when its status changes"),
+                    action: #selector(toggleStatusReveal(_:)),
+                    keyEquivalent: ""
+                )
+                toggle.target = self
+                toggle.representedObject = bundleID
+                toggle.state = reveal.isEnabled(bundleID: bundleID) ? .on : .off
+                menu.addItem(toggle)
+            }
+        }
+
         return menu
+    }
+
+    @objc private func openMenuBarSettings(_ sender: NSMenuItem) {
+        if #available(macOS 27.0, *) {
+            MenuBarSettingsLink27.open()
+        }
+    }
+
+    @objc private func moveToSection(_ sender: NSMenuItem) {
+        guard let targetSection = sender.representedObject as? MenuBarSection.Name else {
+            return
+        }
+        performMove(to: targetSection)
+    }
+
+    private func performMove(to targetSection: MenuBarSection.Name) {
+        guard let appState, isEnabled, !isOwnIcon else {
+            return
+        }
+        let undoManager = window?.undoManager
+        if #available(macOS 27.0, *) {
+            LayoutBarSectionMover.moveOnMacOS27(
+                item: item,
+                to: targetSection,
+                appState: appState,
+                undoManager: undoManager
+            )
+        } else {
+            LayoutBarSectionMover.moveOnLegacyMacOS(
+                item: item,
+                from: currentSection,
+                to: targetSection,
+                appState: appState,
+                undoManager: undoManager
+            )
+        }
     }
 
     @objc private func toggleStatusReveal(_ sender: NSMenuItem) {

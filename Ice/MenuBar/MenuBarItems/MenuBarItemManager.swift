@@ -1432,6 +1432,49 @@ extension MenuBarItemManager {
         }
     }
 
+    /// Returns a Boolean value that indicates whether the given item is currently visible on screen.
+    func isItemOnScreen(_ item: MenuBarItem) -> Bool {
+        if #available(macOS 27.0, *), let appState {
+            return item.isOnScreen && !appState.concealer27.concealedPIDs.contains(item.ownerPID)
+        }
+        return Bridging.isWindowOnScreen(item.windowID)
+    }
+
+    /// Clicks or temporarily shows the given menu bar item, choosing the appropriate
+    /// mechanism for the current macOS version.
+    func performClick(
+        on item: MenuBarItem,
+        with mouseButton: CGMouseButton,
+        displayID: CGDirectDisplayID? = nil
+    ) async {
+        if #available(macOS 27.0, *), let appState {
+            let result = await ItemClicker27.click(
+                item: item,
+                mouseButton: mouseButton,
+                iceBarDisplayID: displayID,
+                appState: appState
+            )
+            if case .unreachable(let bundleID, let appName) = result {
+                UnreachableItemPanel27.shared.show(
+                    bundleID: bundleID,
+                    appName: appName,
+                    near: displayID,
+                    appState: appState
+                )
+            }
+            return
+        }
+        if Bridging.isWindowOnScreen(item.windowID) {
+            do {
+                try await click(item: item, with: mouseButton)
+            } catch {
+                logger.error("Error clicking item: \(error, privacy: .public)")
+            }
+        } else {
+            await temporarilyShow(item: item, clickingWith: mouseButton)
+        }
+    }
+
     /// Temporarily shows the given item.
     ///
     /// The item is cached and returned to its original location after the

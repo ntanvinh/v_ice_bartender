@@ -8,9 +8,17 @@ import SwiftUI
 struct MenuBarLayoutSettingsPane: View {
     @EnvironmentObject var appState: AppState
     @ObservedObject var itemManager: MenuBarItemManager
+    @Environment(\.undoManager) private var undoManager
+    @State private var canUndo = false
+    @State private var canRedo = false
 
     private var hasItems: Bool {
         !itemManager.itemCache.managedItems.isEmpty
+    }
+
+    private func refreshUndoState() {
+        canUndo = undoManager?.canUndo ?? false
+        canRedo = undoManager?.canRedo ?? false
     }
 
     var body: some View {
@@ -20,6 +28,9 @@ struct MenuBarLayoutSettingsPane: View {
             cannotArrange
         } else {
             IceForm {
+                if #available(macOS 27.0, *) {
+                    LayoutProfilesSection(manager: appState.concealer27.layoutProfiles)
+                }
                 header
                 if #available(macOS 27.0, *) {
                     StuckOverflowWarning(concealer: appState.concealer27)
@@ -38,6 +49,18 @@ struct MenuBarLayoutSettingsPane: View {
                 if #available(macOS 27.0, *) {
                     RedrawMenuBarSection(concealer: appState.concealer27)
                 }
+            }
+            .onAppear {
+                refreshUndoState()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidCloseUndoGroup)) { _ in
+                refreshUndoState()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { _ in
+                refreshUndoState()
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange)) { _ in
+                refreshUndoState()
             }
         }
     }
@@ -69,14 +92,45 @@ struct MenuBarLayoutSettingsPane: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Button("Open Menu Bar Settings") {
-                        MenuBarSettingsLink27.open()
+                    HStack(spacing: 8) {
+                        Button("Open Menu Bar Settings") {
+                            MenuBarSettingsLink27.open()
+                        }
+                        Spacer(minLength: 0)
+                        undoControls
+                    }
+                    .padding(.top, 4)
+                } else {
+                    HStack(spacing: 8) {
+                        Spacer(minLength: 0)
+                        undoControls
                     }
                     .padding(.top, 4)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    @ViewBuilder
+    private var undoControls: some View {
+        Button {
+            undoManager?.undo()
+            refreshUndoState()
+        } label: {
+            Label("Undo", systemImage: "arrow.uturn.backward")
+        }
+        .disabled(!canUndo)
+        .keyboardShortcut("z", modifiers: .command)
+
+        Button {
+            undoManager?.redo()
+            refreshUndoState()
+        } label: {
+            Label("Redo", systemImage: "arrow.uturn.forward")
+        }
+        .disabled(!canRedo)
+        .keyboardShortcut("z", modifiers: [.command, .shift])
     }
 
     @ViewBuilder
@@ -117,17 +171,90 @@ struct MenuBarLayoutSettingsPane: View {
         }
     }
 
+    private func displayedItemCount(for section: MenuBarSection.Name) -> Int {
+        itemManager.itemCache[section].filter { item in
+            guard !item.isControlItem else {
+                return false
+            }
+            if #available(macOS 27.0, *) {
+                return !LayoutBarContainer.isHole(item, in: section, appState: appState)
+            }
+            return true
+        }.count
+    }
+
+    private func sectionDescription(for name: MenuBarSection.Name) -> String {
+        switch name {
+        case .visible:
+            return String(localized: "Always shown in the menu bar")
+        case .hidden:
+            let general = appState.settings.general
+            let canClick = general.showIceIcon || general.showOnClick
+            let canHover = general.showOnHover
+            let canScroll = general.showOnScroll
+            switch (canClick, canHover, canScroll) {
+            case (true, true, true):
+                return String(localized: "Shown when you click, hover, or scroll")
+            case (true, true, false):
+                return String(localized: "Shown when you click or hover")
+            case (true, false, true):
+                return String(localized: "Shown when you click or scroll")
+            case (true, false, false):
+                return String(localized: "Shown when you click the icon")
+            case (false, true, true):
+                return String(localized: "Shown when you hover or scroll")
+            case (false, true, false):
+                return String(localized: "Shown when you hover")
+            case (false, false, true):
+                return String(localized: "Shown when you scroll")
+            case (false, false, false):
+                return String(localized: "Shown via hotkey or menu")
+            }
+        case .alwaysHidden:
+            if
+                let hotkey = appState.settings.hotkeys.hotkey(withAction: .toggleAlwaysHiddenSection),
+                let combination = hotkey.keyCombination
+            {
+                return String(localized: "Shown only when you ⌥-click the icon or press \(combination.displayValue)")
+            }
+            return String(localized: "Shown only when you ⌥-click the icon or use the hotkey")
+        }
+    }
+
     @ViewBuilder
     private func layoutBar(for name: MenuBarSection.Name) -> some View {
         if
             let section = appState.menuBarManager.section(withName: name),
             section.isEnabled
         {
+            let count = displayedItemCount(for: name)
             // The bar draws its own tray, so it sits in the section without the card behind it.
-            IceSection(name.localized) {
-                LayoutBar(imageCache: appState.imageCache, section: name)
-                    .listRowInsets(EdgeInsets())
-                    .listRowBackground(Color.clear)
+            IceSection {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(name.localized)
+                    Text(sectionDescription(for: name))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: 4)
+                    if hasItems {
+                        Text("\(count)")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .accessibilityLabel(String(localized: "\(count) items"))
+                    }
+                }
+            } content: {
+                LayoutBar(
+                    imageCache: appState.imageCache,
+                    section: name,
+                    isEmpty: count == 0,
+                    showEmptyState: hasItems
+                )
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
             }
         }
     }
@@ -162,11 +289,33 @@ private struct StuckOverflowWarning: View {
                     if !concealer.visibleApplications.isEmpty {
                         FlowRow {
                             ForEach(concealer.visibleApplications, id: \.bundleID) { application in
+                                let status = concealer.relaunchStatuses[application.bundleID] ?? .idle
                                 Button {
-                                    concealer.relaunch(bundleID: application.bundleID)
+                                    Task {
+                                        await concealer.relaunch(bundleID: application.bundleID)
+                                    }
                                 } label: {
-                                    Text("Relaunch \(application.name)")
+                                    HStack(spacing: 6) {
+                                        if status == .running {
+                                            ProgressView()
+                                                .controlSize(.small)
+                                        }
+                                        Text("Relaunch \(application.name)")
+                                    }
                                 }
+                                .disabled(status == .running)
+                            }
+                        }
+                        ForEach(concealer.visibleApplications, id: \.bundleID) { application in
+                            let status = concealer.relaunchStatuses[application.bundleID] ?? .idle
+                            if case .failed(let message) = status {
+                                Label("\(application.name): \(message)", systemImage: "exclamationmark.circle.fill")
+                                    .font(.callout)
+                                    .foregroundStyle(.red)
+                            } else if status == .succeeded {
+                                Label("Relaunched \(application.name).", systemImage: "checkmark.circle.fill")
+                                    .font(.callout)
+                                    .foregroundStyle(.green)
                             }
                         }
                     }
@@ -286,8 +435,31 @@ private struct RedrawMenuBarSection: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button("Restart the menu bar") {
-                    concealer.restartMenuBarAgent()
+                HStack(spacing: 10) {
+                    Button {
+                        Task {
+                            await concealer.restartMenuBarAgent()
+                        }
+                    } label: {
+                        HStack(spacing: 6) {
+                            if concealer.menuBarRestartStatus == .running {
+                                ProgressView()
+                                    .controlSize(.small)
+                            }
+                            Text("Restart the menu bar")
+                        }
+                    }
+                    .disabled(concealer.menuBarRestartStatus == .running)
+
+                    if case .failed(let message) = concealer.menuBarRestartStatus {
+                        Label(message, systemImage: "exclamationmark.circle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.red)
+                    } else if concealer.menuBarRestartStatus == .succeeded {
+                        Label("Menu bar restarted.", systemImage: "checkmark.circle.fill")
+                            .font(.callout)
+                            .foregroundStyle(.green)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

@@ -255,7 +255,7 @@ final class MenuBarSection {
     }
 
     /// Starts running checks to determine when to rehide the section.
-    private func startRehideChecks() {
+    func startRehideChecks() {
         rehideTimer?.invalidate()
         rehideMonitor?.stop()
 
@@ -308,7 +308,7 @@ final class MenuBarSection {
     }
 
     /// Stops running checks to determine when to rehide the section.
-    private func stopRehideChecks() {
+    func stopRehideChecks() {
         rehideTimer?.invalidate()
         rehideMonitor?.stop()
         rehideTimer = nil

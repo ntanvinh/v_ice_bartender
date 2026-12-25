@@ -173,6 +173,8 @@ extension Defaults {
         // MARK: macOS 27
         case macOS27Layout = "MacOS27Layout"
         case macOS27LayoutSeeded = "MacOS27LayoutSeeded"
+        case macOS27LayoutProfiles = "MacOS27LayoutProfiles"
+        case macOS27ActiveLayoutProfileID = "MacOS27ActiveLayoutProfileID"
         /// Bundle identifiers of applications whose item is not shown when its status changes.
         /// The setting is on for everyone else, so only the exceptions are stored.
         case macOS27StatusRevealOff = "MacOS27StatusRevealOff"

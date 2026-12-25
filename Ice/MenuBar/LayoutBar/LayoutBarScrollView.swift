@@ -18,6 +18,11 @@ final class LayoutBarScrollView: NSScrollView {
         set { paddingView.arrangedViews = newValue }
     }
 
+    var onDragHoverChanged: ((Bool) -> Void)? {
+        get { paddingView.onDragHoverChanged }
+        set { paddingView.onDragHoverChanged = newValue }
+    }
+
     /// Creates a layout bar scroll view with the given app state, section, and spacing.
     ///
     /// - Parameters:

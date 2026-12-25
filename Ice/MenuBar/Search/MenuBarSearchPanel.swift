@@ -175,7 +175,10 @@ private final class MenuBarSearchHostingView: NSHostingView<AnyView> {
         panel: MenuBarSearchPanel
     ) {
         super.init(
-            rootView: MenuBarSearchContentView { [weak panel] in panel?.close() }
+            rootView: MenuBarSearchContentView(
+                getDisplayID: { [weak panel] in panel?.screen?.displayID ?? displayID },
+                closePanel: { [weak panel] in panel?.close() }
+            )
                 .environmentObject(appState)
                 .environmentObject(appState.itemManager)
                 .environmentObject(appState.imageCache)
@@ -202,6 +205,7 @@ private struct MenuBarSearchContentView: View {
     @EnvironmentObject var model: MenuBarSearchModel
     @FocusState private var searchFieldIsFocused: Bool
 
+    let getDisplayID: () -> CGDirectDisplayID?
     let closePanel: () -> Void
 
     private var hasItems: Bool {
@@ -261,9 +265,14 @@ private struct MenuBarSearchContentView: View {
     @ViewBuilder
     private var mainContent: some View {
         if hasItems {
-            SectionedList(selection: $model.selection, items: $model.displayedItems)
-                .contentPadding(8)
-                .scrollContentBackground(.hidden)
+            if !model.searchText.isEmpty && model.displayedItems.isEmpty {
+                ContentUnavailableView.search(text: model.searchText)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                SectionedList(selection: $model.selection, items: $model.displayedItems)
+                    .contentPadding(8)
+                    .scrollContentBackground(.hidden)
+            }
         } else {
             VStack {
                 Text("Loading menu bar items…")
@@ -290,7 +299,7 @@ private struct MenuBarSearchContentView: View {
                 let selection = model.selection,
                 let item = menuBarItem(for: selection)
             {
-                ShowItemButton(item: item) {
+                ShowItemButton(isOnScreen: itemManager.isItemOnScreen(item)) {
                     performAction(for: item)
                 }
             }
@@ -384,14 +393,11 @@ private struct MenuBarSearchContentView: View {
     }
 
     private func performAction(for item: MenuBarItem) {
+        let displayID = getDisplayID()
         closePanel()
         Task {
             try await Task.sleep(for: .milliseconds(25))
-            if Bridging.isWindowOnScreen(item.windowID) {
-                try await itemManager.click(item: item, with: .left)
-            } else {
-                await itemManager.temporarilyShow(item: item, clickingWith: .left)
-            }
+            await itemManager.performClick(on: item, with: .left, displayID: displayID)
         }
     }
 }
@@ -411,7 +417,7 @@ private struct SettingsButton: View {
 }
 
 private struct ShowItemButton: View {
-    let item: MenuBarItem
+    let isOnScreen: Bool
     let action: () -> Void
 
     private var backgroundShape: some InsettableShape {
@@ -425,7 +431,7 @@ private struct ShowItemButton: View {
     var body: some View {
         Button(action: action) {
             HStack {
-                Text(Bridging.isWindowOnScreen(item.windowID) ? "Click Item" : "Show Item")
+                Text(isOnScreen ? "Click Item" : "Show Item")
                     .padding(.leading, 5)
 
                 Image(systemName: "return")

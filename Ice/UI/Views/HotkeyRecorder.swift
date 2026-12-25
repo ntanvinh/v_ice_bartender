@@ -13,16 +13,32 @@ struct HotkeyRecorder<Label: View>: View {
 
     private let label: Label
 
-    init(hotkey: Hotkey, @ViewBuilder label: () -> Label) {
-        self._model = StateObject(wrappedValue: HotkeyRecorderModel(hotkey: hotkey))
+    init(hotkey: Hotkey, settings: HotkeysSettings, @ViewBuilder label: () -> Label) {
+        self._model = StateObject(wrappedValue: HotkeyRecorderModel(hotkey: hotkey, settings: settings))
         self.label = label()
     }
 
     var body: some View {
-        LabeledContent {
-            segmentStack
-        } label: {
-            label
+        VStack(alignment: .leading, spacing: 4) {
+            LabeledContent {
+                segmentStack
+            } label: {
+                label
+            }
+
+            if let hint = model.inlineHint {
+                Text(hint)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else if let error = model.inlineError {
+                SwiftUI.Label(error, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            } else if case .failed(let reason) = model.hotkey.registrationState {
+                SwiftUI.Label(reason, systemImage: "exclamationmark.triangle.fill")
+                    .font(.caption)
+                    .foregroundStyle(.red)
+            }
         }
         .alert(
             "Hotkey is reserved by macOS",
@@ -31,6 +47,23 @@ struct HotkeyRecorder<Label: View>: View {
             Button("OK") {
                 model.isPresentingSystemReservedError = false
             }
+        }
+        .alert(
+            "Shortcut Already in Use",
+            isPresented: Binding(
+                get: { model.pendingConflict != nil },
+                set: { if !$0 { model.cancelConflict() } }
+            ),
+            presenting: model.pendingConflict
+        ) { conflict in
+            Button("Move to This Action") {
+                model.confirmReassignConflict(conflict)
+            }
+            Button("Cancel", role: .cancel) {
+                model.cancelConflict()
+            }
+        } message: { conflict in
+            Text("\(conflict.combination.displayValue) is already assigned to \u{201C}\(conflict.conflictingHotkey.action.localizedTitle)\u{201D}.")
         }
     }
 
@@ -67,8 +100,8 @@ struct HotkeyRecorder<Label: View>: View {
         Button {
             if model.isRecording {
                 model.stopRecording()
-            } else if model.hotkey.isEnabled {
-                model.hotkey.keyCombination = nil
+            } else if model.hotkey.keyCombination != nil {
+                model.clearHotkey()
             } else {
                 model.startRecording()
             }
@@ -88,11 +121,16 @@ struct HotkeyRecorder<Label: View>: View {
     private var leadingSegmentLabel: some View {
         if model.isRecording {
             Text("Type Hotkey")
-        } else if model.hotkey.isEnabled {
-            if let keyCombination = model.hotkey.keyCombination {
-                Text(keyCombination.displayValue)
+        } else if let keyCombination = model.hotkey.keyCombination {
+            if case .failed = model.hotkey.registrationState {
+                HStack(spacing: 4) {
+                    Image(systemName: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.yellow)
+                        .imageScale(.small)
+                    Text(keyCombination.displayValue)
+                }
             } else {
-                Text("ERROR")
+                Text(keyCombination.displayValue)
             }
         } else {
             Text("Record Hotkey")
@@ -103,7 +141,7 @@ struct HotkeyRecorder<Label: View>: View {
     private var trailingSegmentLabel: some View {
         let (name, label, padding) = if model.isRecording {
             ("escape", String(localized: "Cancel"), 6.0)
-        } else if model.hotkey.isEnabled {
+        } else if model.hotkey.keyCombination != nil {
             ("xmark", String(localized: "Clear"), 7.5)
         } else {
             ("record.circle", String(localized: "Record"), 5.5)
@@ -120,13 +158,21 @@ struct HotkeyRecorder<Label: View>: View {
 
 @MainActor
 private final class HotkeyRecorderModel: ObservableObject {
-    @EnvironmentObject private var appState: AppState
+    struct Conflict {
+        let combination: KeyCombination
+        let conflictingHotkey: Hotkey
+    }
 
     @Published private(set) var isRecording = false
 
     @Published var isPresentingSystemReservedError = false
+    @Published var pendingConflict: Conflict?
+    @Published var inlineHint: String?
+    @Published var inlineError: String?
 
     let hotkey: Hotkey
+    private weak var settings: HotkeysSettings?
+    private var previousCombination: KeyCombination?
 
     private lazy var monitor = EventMonitor.local(for: .keyDown) { [weak self] event in
         guard let self else {
@@ -138,8 +184,9 @@ private final class HotkeyRecorderModel: ObservableObject {
 
     private var cancellables = Set<AnyCancellable>()
 
-    init(hotkey: Hotkey) {
+    init(hotkey: Hotkey, settings: HotkeysSettings) {
         self.hotkey = hotkey
+        self.settings = settings
         configureCancellables()
     }
 
@@ -159,6 +206,9 @@ private final class HotkeyRecorderModel: ObservableObject {
         guard !isRecording else {
             return
         }
+        previousCombination = hotkey.keyCombination
+        inlineHint = nil
+        inlineError = nil
         hotkey.disable()
         monitor.start()
         isRecording = true
@@ -170,7 +220,25 @@ private final class HotkeyRecorderModel: ObservableObject {
         }
         monitor.stop()
         hotkey.enable()
+        inlineHint = nil
         isRecording = false
+    }
+
+    func clearHotkey() {
+        inlineHint = nil
+        inlineError = nil
+        hotkey.keyCombination = nil
+    }
+
+    func confirmReassignConflict(_ conflict: Conflict) {
+        pendingConflict = nil
+        conflict.conflictingHotkey.keyCombination = nil
+        assignAndVerify(conflict.combination)
+    }
+
+    func cancelConflict() {
+        pendingConflict = nil
+        hotkey.enable()
     }
 
     private func handleKeyDown(event: NSEvent) {
@@ -180,19 +248,47 @@ private final class HotkeyRecorderModel: ObservableObject {
                 stopRecording()
             } else {
                 NSSound.beep()
+                inlineHint = String(localized: "Include ⌘, ⌥, or ⌃")
             }
             return
         }
         guard keyCombination.modifiers != .shift else {
             NSSound.beep()
+            inlineHint = String(localized: "Include ⌘, ⌥, or ⌃")
             return
         }
         guard !keyCombination.isSystemReserved else {
             isPresentingSystemReservedError = true
             return
         }
+
+        // Stop monitoring before presenting alerts or registering.
+        monitor.stop()
+        inlineHint = nil
+        isRecording = false
+
+        // Re-recording the same combination for this action is not a conflict.
+        if
+            let settings,
+            let conflicting = settings.hotkeys.first(where: { $0 !== hotkey && $0.keyCombination == keyCombination })
+        {
+            pendingConflict = Conflict(combination: keyCombination, conflictingHotkey: conflicting)
+            return
+        }
+
+        assignAndVerify(keyCombination)
+    }
+
+    private func assignAndVerify(_ keyCombination: KeyCombination) {
+        let oldCombination = previousCombination
         hotkey.keyCombination = keyCombination
-        stopRecording()
+        if case .failed(let reason) = hotkey.registrationState {
+            // Restore the previous shortcut so the user doesn't lose a working binding.
+            hotkey.keyCombination = oldCombination
+            inlineError = reason
+        } else {
+            inlineError = nil
+        }
     }
 }
 

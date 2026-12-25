@@ -287,6 +287,7 @@ final class Concealer27: ObservableObject {
             }
             .store(in: &cancellables)
         statusReveal.startWatching()
+        layoutProfiles.performSetup(with: appState)
         update()
     }
 
@@ -576,6 +577,17 @@ final class Concealer27: ObservableObject {
         }
     }
 
+    /// The state of a user-initiated recovery action (relaunching an app or restarting MenuBarAgent).
+    enum RecoveryStatus: Equatable {
+        case idle
+        case running
+        case succeeded
+        case failed(String)
+    }
+
+    @Published private(set) var menuBarRestartStatus: RecoveryStatus = .idle
+    @Published private(set) var relaunchStatuses = [String: RecoveryStatus]()
+
     /// Restarts MenuBarAgent, the process that draws the menu bar on macOS 27.
     ///
     /// There is a state in which macOS will not draw an item at all: one created while its
@@ -587,24 +599,36 @@ final class Concealer27: ObservableObject {
     /// launchd starts the agent again by itself, in about a second. The bar blinks; nothing
     /// else is lost, and no application is closed. A reboot cures the same thing the expensive
     /// way, which is what people have been doing instead.
-    func restartMenuBarAgent() {
+    @discardableResult
+    func restartMenuBarAgent() async -> RecoveryStatus {
+        guard menuBarRestartStatus != .running else {
+            return .running
+        }
         guard let agent = NSRunningApplication.runningApplications(withBundleIdentifier: Self.menuBarAgentBundleID).first else {
             logger.warning("MenuBarAgent is not running, so there is nothing to restart")
-            return
+            let status = RecoveryStatus.failed(String(localized: "MenuBarAgent is not running."))
+            menuBarRestartStatus = status
+            return status
         }
+        menuBarRestartStatus = .running
         logger.notice("Restarting MenuBarAgent so it lays the bar out from scratch")
         agent.terminate()
-        Task { [logger] in
-            for _ in 0..<8 where !agent.isTerminated {
-                try? await Task.sleep(for: .milliseconds(250))
-            }
-            guard !agent.isTerminated else {
-                return
-            }
+        for _ in 0..<8 where !agent.isTerminated {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        if !agent.isTerminated {
             // It ignores a quit event, as a system agent with no event loop for one does.
             logger.notice("MenuBarAgent did not take the quit, so it is being killed")
             agent.forceTerminate()
+            for _ in 0..<8 where !agent.isTerminated {
+                try? await Task.sleep(for: .milliseconds(250))
+            }
         }
+        let status: RecoveryStatus = agent.isTerminated
+            ? .succeeded
+            : .failed(String(localized: "MenuBarAgent did not restart."))
+        menuBarRestartStatus = status
+        return status
     }
 
     private static let menuBarAgentBundleID = "com.apple.MenuBarAgent"
@@ -616,33 +640,45 @@ final class Concealer27: ObservableObject {
     /// folded ones where they are (measured 2026-10-02, restarting TextInputMenuAgent brought
     /// back its own item and nothing else), so only the owner can bring an item back — and the
     /// owner is the user's application, not Ice's to close unasked.
-    func relaunch(bundleID: String) {
+    @discardableResult
+    func relaunch(bundleID: String) async -> RecoveryStatus {
+        guard relaunchStatuses[bundleID] != .running else {
+            return .running
+        }
         guard
             let application = NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first,
             let url = application.bundleURL
         else {
             logger.warning("Cannot relaunch \(bundleID, privacy: .public): it is not running")
-            return
+            let status = RecoveryStatus.failed(String(localized: "The application is no longer running."))
+            relaunchStatuses[bundleID] = status
+            return status
         }
+        relaunchStatuses[bundleID] = .running
         logger.notice("Relaunching \(bundleID, privacy: .public) to lay its menu bar items out again")
         application.terminate()
-        Task { [logger] in
-            for _ in 0..<40 where !application.isTerminated {
-                try? await Task.sleep(for: .milliseconds(250))
-            }
-            // An agent launchd keeps alive is back on its own by now, and opening it again does
-            // nothing; an application that refused to quit is left exactly as it was.
-            guard application.isTerminated else {
-                logger.warning("\(bundleID, privacy: .public) did not quit, so it was left alone")
-                return
-            }
-            let configuration = NSWorkspace.OpenConfiguration()
-            configuration.activates = false
-            do {
-                try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
-            } catch {
-                logger.error("Could not start \(bundleID, privacy: .public) again: \(error, privacy: .public)")
-            }
+        for _ in 0..<40 where !application.isTerminated {
+            try? await Task.sleep(for: .milliseconds(250))
+        }
+        // An agent launchd keeps alive is back on its own by now, and opening it again does
+        // nothing; an application that refused to quit is left exactly as it was.
+        guard application.isTerminated else {
+            logger.warning("\(bundleID, privacy: .public) did not quit, so it was left alone")
+            let status = RecoveryStatus.failed(String(localized: "The application did not quit, so it was left running."))
+            relaunchStatuses[bundleID] = status
+            return status
+        }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = false
+        do {
+            try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+            relaunchStatuses[bundleID] = .succeeded
+            return .succeeded
+        } catch {
+            logger.error("Could not start \(bundleID, privacy: .public) again: \(error, privacy: .public)")
+            let status = RecoveryStatus.failed(error.localizedDescription)
+            relaunchStatuses[bundleID] = status
+            return status
         }
     }
 
@@ -764,6 +800,14 @@ final class Concealer27: ObservableObject {
 
     /// Shows a hidden application's item for a few seconds when its status changes.
     private(set) lazy var statusReveal = StatusReveal27(concealer: self)
+
+    /// Manages saved menu bar layout profiles.
+    private(set) lazy var layoutProfiles = LayoutProfileManager27(concealer: self)
+
+    /// The saved sections, for ``layoutProfiles``.
+    var currentLayout: [String: MacOS27Section] {
+        savedLayout
+    }
 
     /// Hands what the applications' items say to ``statusReveal``, with the sections it needs.
     func observeStatus(texts: [String: String]) {
@@ -1070,10 +1114,29 @@ final class Concealer27: ObservableObject {
         }
     }
 
+    /// Returns the saved section for the given application, defaulting to `.visible`.
+    func section(for bundleID: String) -> MacOS27Section {
+        savedLayout[bundleID] ?? .visible
+    }
+
     /// Moves an application to a section of the saved layout and applies it.
     func setSection(_ section: MacOS27Section, for bundleID: String) {
         let updated = SectionLayout27.settingSection(section, for: bundleID, in: savedLayout)
         Defaults.set(updated.mapValues(\.rawValue), forKey: .macOS27Layout)
+        layoutProfiles.refreshModifiedState()
+        update()
+        Task { [weak self] in
+            await self?.appState?.itemManager.cacheItemsRegardless()
+        }
+    }
+
+    /// Replaces the saved layout in one write and applies it once, so the menu bar
+    /// rearranges in a single pass instead of once per application.
+    func applyLayout(_ layout: [String: MacOS27Section]) {
+        let normalized = layout.filter { $0.value != .visible }
+        Defaults.set(normalized.mapValues(\.rawValue), forKey: .macOS27Layout)
+        Defaults.set(true, forKey: .macOS27LayoutSeeded)
+        layoutProfiles.refreshModifiedState()
         update()
         Task { [weak self] in
             await self?.appState?.itemManager.cacheItemsRegardless()
@@ -1126,6 +1189,7 @@ final class Concealer27: ObservableObject {
             return
         }
         Defaults.set(seeded.mapValues(\.rawValue), forKey: .macOS27Layout)
+        layoutProfiles.refreshModifiedState()
         let described = seeded
             .sorted { $0.key < $1.key }
             .map { "\($0.key)=\($0.value.rawValue)" }

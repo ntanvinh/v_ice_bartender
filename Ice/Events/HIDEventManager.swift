@@ -736,6 +736,7 @@ extension HIDEventManager {
             }
         } else {
             guard
+                appState.settings.general.autoRehide,
                 !isMouseInsideMenuBar(appState: appState, screen: screen),
                 !isMouseInsideIceBar(appState: appState)
             else {
@@ -743,8 +744,9 @@ extension HIDEventManager {
             }
             Task {
                 try await Task.sleep(for: .seconds(delay))
-                // Make sure the mouse is still outside.
+                // Make sure the mouse is still outside and auto-rehide is still enabled.
                 guard
+                    appState.settings.general.autoRehide,
                     !isMouseInsideMenuBar(appState: appState, screen: screen),
                     !isMouseInsideIceBar(appState: appState)
                 else {

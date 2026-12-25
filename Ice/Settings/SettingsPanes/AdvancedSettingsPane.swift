@@ -23,19 +23,41 @@ struct AdvancedSettingsPane: View {
         }
     }
 
+    private var hasMissingPermissions: Bool {
+        appState.permissions.permissionsState != .hasAll
+    }
+
+    private var isMacOS27: Bool {
+        if #available(macOS 27.0, *) {
+            return true
+        }
+        return false
+    }
+
     var body: some View {
         IceForm {
+            if hasMissingPermissions {
+                IceSection("Permissions") {
+                    allPermissions
+                }
+            }
             IceSection("Menu Bar Sections") {
                 enableAlwaysHiddenSection
                 showAllSectionsOnUserDrag
-                sectionDividerStyle
+                if !isMacOS27 {
+                    sectionDividerStyle
+                }
             }
-            IceSection("Other") {
-                showAppIconInDock
-                hideApplicationMenus
-                enableSecondaryContextMenu
+            IceSection("Showing & Hiding") {
                 showOnHoverDelay
-                tempShowInterval
+                if !isMacOS27 {
+                    tempShowInterval
+                    hideApplicationMenus
+                }
+            }
+            IceSection("Application") {
+                showAppIconInDock
+                enableSecondaryContextMenu
             }
             if #available(macOS 27.0, *) {
                 IceSection("Hiding on macOS 27") {
@@ -49,8 +71,10 @@ struct AdvancedSettingsPane: View {
                     }
                 }
             }
-            IceSection("Permissions") {
-                allPermissions
+            if !hasMissingPermissions {
+                IceSection("Permissions") {
+                    allPermissions
+                }
             }
         }
     }
@@ -115,7 +139,7 @@ struct AdvancedSettingsPane: View {
             Text(
                 """
                 Make more room in the menu bar by hiding the current app menus if \
-                needed. macOS normally shows Ice in the Dock while this setting is in \
+                needed. macOS normally shows VIce Bartender in the Dock while this setting is in \
                 effect; turn that off with “Show app icon in the Dock.”
                 """
             )
@@ -139,7 +163,7 @@ struct AdvancedSettingsPane: View {
             Text(
                 """
                 Right-click in an empty area of the menu bar to display a minimal \
-                version of Ice's menu. Disable this setting if you encounter conflicts \
+                version of VIce Bartender's menu. Disable this setting if you encounter conflicts \
                 with other apps.
                 """
             )

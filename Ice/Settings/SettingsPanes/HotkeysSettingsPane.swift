@@ -21,6 +21,7 @@ struct HotkeysSettingsPane: View {
             IceSection("Other") {
                 hotkeyRecorder(forAction: .enableIceBar)
                 hotkeyRecorder(forAction: .toggleApplicationMenus)
+                hotkeyRecorder(forAction: .toggleAutoRehide)
             }
         }
     }
@@ -28,7 +29,7 @@ struct HotkeysSettingsPane: View {
     @ViewBuilder
     private func hotkeyRecorder(forAction action: HotkeyAction) -> some View {
         if let hotkey = settings.hotkey(withAction: action) {
-            HotkeyRecorder(hotkey: hotkey) {
+            HotkeyRecorder(hotkey: hotkey, settings: settings) {
                 switch action {
                 case .toggleHiddenSection:
                     Text("Toggle the hidden section")
@@ -40,6 +41,8 @@ struct HotkeysSettingsPane: View {
                     Text("Enable the Ice Bar")
                 case .toggleApplicationMenus:
                     Text("Toggle application menus")
+                case .toggleAutoRehide:
+                    Text("Toggle automatically rehide")
                 }
             }
         }

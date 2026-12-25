@@ -107,6 +107,34 @@ final class HotkeyRegistry {
         )
     }
 
+    /// Failure reasons when registering a hotkey with Carbon.
+    enum RegistrationError: Error, Equatable {
+        case missingKeyCombination
+        case eventHandlerInstallFailed(OSStatus)
+        case duplicateID(UInt32)
+        case registerFailed(OSStatus)
+        case invalidHotKeyRef
+
+        var localizedReason: String {
+            switch self {
+            case .missingKeyCombination:
+                String(localized: "No shortcut is set.")
+            case .eventHandlerInstallFailed(let status):
+                String(localized: "Could not install the shortcut handler (error \(status)).")
+            case .duplicateID:
+                String(localized: "This shortcut is already registered.")
+            case .registerFailed(let status):
+                if status == OSStatus(eventHotKeyExistsErr) {
+                    String(localized: "This shortcut is already in use by another app or macOS.")
+                } else {
+                    String(localized: "macOS could not register this shortcut (error \(status)).")
+                }
+            case .invalidHotKeyRef:
+                String(localized: "macOS could not register this shortcut.")
+            }
+        }
+    }
+
     /// Registers the given hotkey for the given event kind and returns the
     /// identifier of the registration on success.
     ///
@@ -119,9 +147,9 @@ final class HotkeyRegistry {
     ///   - handler: The handler to perform when `hotkey` is triggered with
     ///     the event kind specified by `eventKind`.
     ///
-    /// - Returns: The registration's identifier on success, `nil` on failure.
+    /// - Returns: A result containing the registration's identifier on success, or a ``RegistrationError`` on failure.
     @MainActor
-    func register(hotkey: Hotkey, eventKind: EventKind, handler: @escaping () -> Void) -> UInt32? {
+    func register(hotkey: Hotkey, eventKind: EventKind, handler: @escaping () -> Void) -> Result<UInt32, RegistrationError> {
         enum Context {
             static var currentID: UInt32 = 0
         }
@@ -132,21 +160,21 @@ final class HotkeyRegistry {
 
         guard let keyCombination = hotkey.keyCombination else {
             Logger.hotkeys.error("Hotkey does not have a valid key combination")
-            return nil
+            return .failure(.missingKeyCombination)
         }
 
         var status = installIfNeeded()
 
         guard status == noErr else {
             Logger.hotkeys.error("Hotkey event handler installation failed with status \(status, privacy: .public)")
-            return nil
+            return .failure(.eventHandlerInstallFailed(status))
         }
 
         let id = Context.currentID
 
         guard registrations[id] == nil else {
             Logger.hotkeys.error("Hotkey already registered for id \(id, privacy: .public)")
-            return nil
+            return .failure(.duplicateID(id))
         }
 
         let hotKeyID = EventHotKeyID(signature: signature, id: id)
@@ -162,12 +190,12 @@ final class HotkeyRegistry {
 
         guard status == noErr else {
             Logger.hotkeys.error("Hotkey registration failed with status \(status, privacy: .public)")
-            return nil
+            return .failure(.registerFailed(status))
         }
 
         guard let hotKeyRef else {
             Logger.hotkeys.error("Hotkey registration failed due to invalid EventHotKeyRef")
-            return nil
+            return .failure(.invalidHotKeyRef)
         }
 
         let registration = Registration(
@@ -180,7 +208,7 @@ final class HotkeyRegistry {
         )
         registrations[id] = registration
 
-        return id
+        return .success(id)
     }
 
     /// Unregisters the key combination with the given identifier, retaining

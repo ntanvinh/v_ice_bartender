@@ -250,7 +250,7 @@ final class LayoutBarContainer: NSView {
     /// tile even before its picture arrives, and so do the other rows: an application the user
     /// put in Hidden has to stay in the window to be moved back.
     @available(macOS 27.0, *)
-    private func isHole(_ item: MenuBarItem, appState: AppState) -> Bool {
+    static func isHole(_ item: MenuBarItem, in section: MenuBarSection.Name, appState: AppState) -> Bool {
         guard section == .visible, item.tag != .visibleControlItem, appState.imageCache.images[item.tag] == nil else {
             return false
         }
@@ -258,6 +258,11 @@ final class LayoutBarContainer: NSView {
             ItemDrawing27.isListed(itemFrame: item.bounds, amongBarFrames: MenuBarItemProvider27.barFrames(for: $0))
         } ?? true
         return !(item.isOnScreen && isListed)
+    }
+
+    @available(macOS 27.0, *)
+    private func isHole(_ item: MenuBarItem, appState: AppState) -> Bool {
+        Self.isHole(item, in: section, appState: appState)
     }
 
     /// Updates the positions of the container's arranged views using the

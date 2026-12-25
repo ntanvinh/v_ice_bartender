@@ -24,6 +24,39 @@
         }
       }
     },
+    "%@ (Modified)" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Đã thay đổi)"
+          }
+        }
+      }
+    },
+    "%@ Copy" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Bản sao)"
+          }
+        }
+      }
+    },
+    "%@ Copy %lld" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ (Bản sao %lld)"
+          }
+        }
+      }
+    },
     "%@ does not publish its status to macOS, so VIce Bartender cannot see when it changes." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -31,6 +64,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ không gửi trạng thái của nó cho macOS nên VIce Bartender không thể biết khi nào trạng thái thay đổi."
+          }
+        }
+      }
+    },
+    "%@ is already assigned to “%@”." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ đang được gán cho “%@”."
           }
         }
       }
@@ -64,6 +108,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ giây"
+          }
+        }
+      }
+    },
+    "%@: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@: %@"
+          }
+        }
+      }
+    },
+    "%lld items" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mục"
           }
         }
       }
@@ -156,6 +222,17 @@
         }
       }
     },
+    "Always shown in the menu bar" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Luôn hiện trên thanh menu"
+          }
+        }
+      }
+    },
     "Always-Hidden" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -185,6 +262,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Một công tắc khác đang được thay đổi. Hãy thử lại sau giây lát."
+          }
+        }
+      }
+    },
+    "App Icon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Biểu tượng ứng dụng"
+          }
+        }
+      }
+    },
+    "Application" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ứng dụng"
           }
         }
       }
@@ -266,6 +365,17 @@
         }
       }
     },
+    "Automatically Rehide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự động ẩn lại"
+          }
+        }
+      }
+    },
     "Automatically check for updates" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -295,6 +405,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tự động ẩn lại"
+          }
+        }
+      }
+    },
+    "Automatically rehide: Off" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự động ẩn lại: Tắt"
+          }
+        }
+      }
+    },
+    "Automatically rehide: On" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tự động ẩn lại: Bật"
           }
         }
       }
@@ -530,6 +662,17 @@
         }
       }
     },
+    "Close" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng"
+          }
+        }
+      }
+    },
     "Contact" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -618,6 +761,39 @@
         }
       }
     },
+    "Could not install the shortcut handler (error %d)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không thể cài đặt bộ xử lý phím tắt (lỗi %d)."
+          }
+        }
+      }
+    },
+    "Couldn't open %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không mở được %@"
+          }
+        }
+      }
+    },
+    "Couldn't open %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không mở được %@."
+          }
+        }
+      }
+    },
     "Custom" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -651,6 +827,39 @@
         }
       }
     },
+    "Delete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa"
+          }
+        }
+      }
+    },
+    "Delete “%@”?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa hồ sơ “%@”?"
+          }
+        }
+      }
+    },
+    "Delete…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa…"
+          }
+        }
+      }
+    },
     "Developed by %@" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -680,6 +889,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Các mục bị mờ do macOS vẽ nên không thể di chuyển ở đây: bấm vào một mục để mở Cài đặt hệ thống, nơi có thể tắt Wi‑Fi, Bluetooth, Âm thanh và các mục khác. Kéo Nguồn nhập, VPN hoặc Spotlight vào phần Ẩn sẽ tự tắt chúng ở đó cho bạn."
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đóng"
           }
         }
       }
@@ -750,6 +970,28 @@
         }
       }
     },
+    "Drag icons here to hide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo icon vào đây để ẩn"
+          }
+        }
+      }
+    },
+    "Drag icons here to keep visible" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kéo icon vào đây để luôn hiện"
+          }
+        }
+      }
+    },
     "Drag to arrange your menu bar items into different sections." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -768,6 +1010,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Do lỗi ở phiên bản trước của app, dữ liệu các phần thanh menu của Ice đã bị hỏng và phải đặt lại."
+          }
+        }
+      }
+    },
+    "Duplicate" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhân bản"
           }
         }
       }
@@ -1080,17 +1333,6 @@
         }
       }
     },
-    "App Icon" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "vi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Biểu tượng ứng dụng"
-          }
-        }
-      }
-    },
     "Ice Cube" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1142,6 +1384,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nếu macOS có công tắc cho mục này trong Điều khiển thanh menu ở Cài đặt hệ thống > Thanh menu, hãy tắt nó ở đó."
+          }
+        }
+      }
+    },
+    "Include ⌘, ⌥, or ⌃" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thêm ⌘, ⌥ hoặc ⌃"
           }
         }
       }
@@ -1223,6 +1476,17 @@
         }
       }
     },
+    "Kept current section for apps not in “%@”: %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ nguyên phần hiện tại cho ứng dụng chưa có trong “%@”: %@"
+          }
+        }
+      }
+    },
     "Language" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1296,6 +1560,39 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tạo thêm chỗ trên thanh menu bằng cách ẩn menu của ứng dụng hiện tại nếu cần. Khi tùy chọn này đang bật, macOS thường hiện Ice trên Dock; tắt “Hiện biểu tượng ứng dụng trên Dock” để ẩn đi."
+          }
+        }
+      }
+    },
+    "Make more room in the menu bar by hiding the current app menus if needed. macOS normally shows VIce Bartender in the Dock while this setting is in effect; turn that off with “Show app icon in the Dock.”" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tạo thêm chỗ trên thanh menu bằng cách ẩn menu ứng dụng hiện tại khi cần. macOS thường hiện VIce Bartender trên Dock khi tùy chọn này bật; tắt bằng “Hiện biểu tượng ứng dụng trên Dock”."
+          }
+        }
+      }
+    },
+    "Manage Profiles…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quản lý hồ sơ…"
+          }
+        }
+      }
+    },
+    "Meeting" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Họp"
           }
         }
       }
@@ -1443,6 +1740,39 @@
         }
       }
     },
+    "Menu bar restarted." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã khởi động lại thanh menu."
+          }
+        }
+      }
+    },
+    "MenuBarAgent did not restart." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MenuBarAgent không khởi động lại được."
+          }
+        }
+      }
+    },
+    "MenuBarAgent is not running." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MenuBarAgent hiện không chạy."
+          }
+        }
+      }
+    },
     "Missing bounds rectangle for \"%@\"" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1465,6 +1795,17 @@
         }
       }
     },
+    "Modified" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã thay đổi"
+          }
+        }
+      }
+    },
     "Mouse pointer" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1472,6 +1813,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Con trỏ chuột"
+          }
+        }
+      }
+    },
+    "Move %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di chuyển %@"
+          }
+        }
+      }
+    },
+    "Move to %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang %@"
+          }
+        }
+      }
+    },
+    "Move to This Action" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển sang hành động này"
+          }
+        }
+      }
+    },
+    "Moves all %lld items of %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chuyển cả %lld mục của %@"
           }
         }
       }
@@ -1487,6 +1872,28 @@
         }
       }
     },
+    "No Profiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có hồ sơ"
+          }
+        }
+      }
+    },
+    "No Saved Profiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa có hồ sơ nào"
+          }
+        }
+      }
+    },
     "No shape kind selected" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1494,6 +1901,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chưa chọn kiểu hình dạng"
+          }
+        }
+      }
+    },
+    "No shortcut is set." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chưa đặt phím tắt."
           }
         }
       }
@@ -1571,6 +1989,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OK"
+          }
+        }
+      }
+    },
+    "On the Go" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Di chuyển"
           }
         }
       }
@@ -1663,6 +2092,39 @@
         }
       }
     },
+    "Profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hồ sơ"
+          }
+        }
+      }
+    },
+    "Profile name" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tên hồ sơ"
+          }
+        }
+      }
+    },
+    "Profiles" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hồ sơ"
+          }
+        }
+      }
+    },
     "Quit" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1718,6 +2180,17 @@
         }
       }
     },
+    "Redo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Làm lại"
+          }
+        }
+      }
+    },
     "Region" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1736,6 +2209,50 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mở lại %@"
+          }
+        }
+      }
+    },
+    "Relaunched %@." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đã mở lại %@."
+          }
+        }
+      }
+    },
+    "Rename" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi tên"
+          }
+        }
+      }
+    },
+    "Rename Profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi tên hồ sơ"
+          }
+        }
+      }
+    },
+    "Rename…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Đổi tên…"
           }
         }
       }
@@ -1817,6 +2334,17 @@
         }
       }
     },
+    "Right-click in an empty area of the menu bar to display a minimal version of VIce Bartender's menu. Disable this setting if you encounter conflicts with other apps." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nhấp chuột phải vào vùng trống trên thanh menu để mở phiên bản rút gọn của menu VIce Bartender. Tắt tùy chọn này nếu xảy ra xung đột với ứng dụng khác."
+          }
+        }
+      }
+    },
     "Round Cap" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1824,6 +2352,61 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Đầu tròn"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu"
+          }
+        }
+      }
+    },
+    "Save Current Layout…" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu bố cục hiện tại…"
+          }
+        }
+      }
+    },
+    "Save Layout Profile" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu hồ sơ bố cục"
+          }
+        }
+      }
+    },
+    "Save layouts for different setups (such as Work, Meeting, or On the Go) and switch them from the menu bar icon." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu bố cục cho từng bối cảnh (như Làm việc, Họp hay Di chuyển) và đổi nhanh từ biểu tượng trên thanh menu."
+          }
+        }
+      }
+    },
+    "Saves app sections, status reveal exceptions, and the Ice Bar setting. macOS System Settings switches are not changed." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lưu vị trí ứng dụng, ngoại lệ tự hiện khi đổi trạng thái và cài đặt Ice Bar. Không thay đổi các công tắc trong Cài đặt hệ thống macOS."
           }
         }
       }
@@ -1923,6 +2506,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kiểu hình dạng"
+          }
+        }
+      }
+    },
+    "Shortcut Already in Use" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phím tắt đang được sử dụng"
           }
         }
       }
@@ -2066,6 +2660,127 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hiện khi cuộn"
+          }
+        }
+      }
+    },
+    "Showing & Hiding" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện và ẩn"
+          }
+        }
+      }
+    },
+    "Shown only when you ⌥-click the icon or press %@" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ hiện khi ⌥-click icon hoặc nhấn %@"
+          }
+        }
+      }
+    },
+    "Shown only when you ⌥-click the icon or use the hotkey" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chỉ hiện khi ⌥-click icon hoặc dùng phím tắt"
+          }
+        }
+      }
+    },
+    "Shown via hotkey or menu" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện bằng phím tắt hoặc menu"
+          }
+        }
+      }
+    },
+    "Shown when you click or hover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện khi bạn bấm hoặc rê chuột"
+          }
+        }
+      }
+    },
+    "Shown when you click or scroll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện khi bạn bấm hoặc cuộn"
+          }
+        }
+      }
+    },
+    "Shown when you click the icon" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện khi bạn bấm biểu tượng"
+          }
+        }
+      }
+    },
+    "Shown when you click, hover, or scroll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện khi bạn bấm, rê chuột hoặc cuộn"
+          }
+        }
+      }
+    },
+    "Shown when you hover" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện khi bạn rê chuột"
+          }
+        }
+      }
+    },
+    "Shown when you hover or scroll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện khi bạn rê chuột hoặc cuộn"
+          }
+        }
+      }
+    },
+    "Shown when you scroll" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hiện khi bạn cuộn"
           }
         }
       }
@@ -2356,6 +3071,28 @@
         }
       }
     },
+    "The application did not quit, so it was left running." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ứng dụng không thoát, nên đã được giữ nguyên."
+          }
+        }
+      }
+    },
+    "The application is no longer running." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ứng dụng không còn chạy nữa."
+          }
+        }
+      }
+    },
     "The camera is in use" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2466,6 +3203,28 @@
         }
       }
     },
+    "This shortcut is already in use by another app or macOS." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phím tắt này đang được ứng dụng khác hoặc macOS sử dụng."
+          }
+        }
+      }
+    },
+    "This shortcut is already registered." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Phím tắt này đã được đăng ký."
+          }
+        }
+      }
+    },
     "Timed" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2517,6 +3276,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bật/tắt menu ứng dụng"
+          }
+        }
+      }
+    },
+    "Toggle automatically rehide" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bật/tắt tự động ẩn lại"
           }
         }
       }
@@ -2605,6 +3375,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Không thể hiển thị các mục thanh menu"
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoàn tác"
+          }
+        }
+      }
+    },
+    "Update" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cập nhật"
           }
         }
       }
@@ -2884,6 +3676,17 @@
         }
       }
     },
+    "Work" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Làm việc"
+          }
+        }
+      }
+    },
     "You may need to log out for the changes to take effect." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2895,6 +3698,17 @@
         }
       }
     },
+    "Your current menu bar layout will not change." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bố cục thanh menu hiện tại sẽ không thay đổi."
+          }
+        }
+      }
+    },
     "default" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -2902,6 +3716,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "mặc định"
+          }
+        }
+      }
+    },
+    "e.g. Work, Meeting, On the Go" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VD: Làm việc, Họp, Di chuyển"
           }
         }
       }
@@ -2924,6 +3749,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS 27 sửa khoảng cách của một mục khi ứng dụng tạo ra nó, nên đổi khoảng cách sẽ buộc phải thoát và mở lại mọi ứng dụng có mục như vậy — còn ứng dụng có mục đang bị ẩn thì không có gì để mở lại, nên khoảng cách cũ vẫn giữ nguyên. Ice không cung cấp tùy chọn này ở đây."
+          }
+        }
+      }
+    },
+    "macOS could not register this shortcut (error %d)." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS không thể đăng ký phím tắt này (lỗi %d)."
+          }
+        }
+      }
+    },
+    "macOS could not register this shortcut." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS không thể đăng ký phím tắt này."
           }
         }
       }
@@ -2990,6 +3837,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS tự vẽ mục này."
+          }
+        }
+      }
+    },
+    "macOS is not drawing this item right now. Relaunching quits %@ first; it will ask about any unsaved work." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS hiện không vẽ mục này. Mở lại sẽ thoát %@ trước; ứng dụng sẽ tự hỏi về công việc chưa lưu."
           }
         }
       }
